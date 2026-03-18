@@ -1,0 +1,51 @@
+name: EMA Scanner
+
+on:
+  schedule:
+    # Run every hour during US market hours (9:30-16:00 ET = 14:30-21:00 UTC)
+    # Runs at :35 past the hour to let hourly candles close
+    - cron: '35 14-20 * * 1-5'
+  workflow_dispatch:  # Manual trigger button in GitHub UI
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run scanner
+        env:
+          TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
+          ALERT_PHONE: ${{ secrets.ALERT_PHONE }}
+          ALERT_CARRIER: ${{ secrets.ALERT_CARRIER }}
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: python scanner.py
+
+      - name: Deploy dashboard to GitHub Pages
+        run: |
+          mkdir -p _site
+          cp dashboard.html _site/index.html
+          cp latest_scan.js _site/latest_scan.js
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        uses: actions/deploy-pages@v4

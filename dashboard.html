@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>100/400 EMA Scanner | Variant B</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0e14;
+            --bg-secondary: #12171f;
+            --bg-card: #1a2029;
+            --bg-card-hover: #242d3a;
+            --border-color: #3d4754;
+            --text-primary: #f0f4f8;
+            --text-secondary: #b8c5d3;
+            --text-muted: #8899a8;
+            --accent-green: #00ff88;
+            --accent-green-dim: #00cc6a;
+            --accent-red: #ff4757;
+            --accent-amber: #ffb820;
+            --accent-cyan: #00d4ff;
+            --accent-blue: #3b82f6;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        .container { max-width: 1600px; margin: 0 auto; padding: 24px; }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .header-left { display: flex; align-items: center; gap: 16px; }
+
+        .logo {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.15em;
+            color: var(--accent-cyan);
+            padding: 6px 12px;
+            border: 1px solid var(--accent-cyan);
+            background: rgba(0, 212, 255, 0.08);
+        }
+
+        .title { font-size: 24px; font-weight: 600; }
+        .title span { color: var(--text-muted); font-weight: 400; }
+
+        .header-right { display: flex; align-items: center; gap: 20px; }
+
+        .timestamp {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--accent-green);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--accent-green);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0, 255, 136, 0.4); }
+            50% { opacity: 0.8; box-shadow: 0 0 0 8px rgba(0, 255, 136, 0); }
+        }
+
+        .btn {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            padding: 10px 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn:hover { background: var(--bg-card-hover); border-color: var(--accent-cyan); }
+        .btn.active { background: var(--accent-cyan); color: var(--bg-primary); }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 16px;
+            position: relative;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 3px;
+            height: 100%;
+        }
+
+        .stat-card.add::before { background: var(--accent-amber); }
+        .stat-card.long::before { background: var(--accent-green); }
+        .stat-card.watch::before { background: var(--accent-blue); }
+        .stat-card.out::before { background: var(--accent-red); }
+        .stat-card.bull::before { background: var(--accent-green); }
+
+        .stat-label {
+            font-size: 10px;
+            font-weight: 500;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 28px;
+            font-weight: 600;
+        }
+
+        .stat-value.green { color: var(--accent-green); }
+        .stat-value.amber { color: var(--accent-amber); }
+        .stat-value.red { color: var(--accent-red); }
+        .stat-value.blue { color: var(--accent-blue); }
+        .stat-value.muted { color: var(--text-muted); }
+
+        .stat-sub {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 6px;
+        }
+
+        /* Overview Chart */
+        .overview-chart {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 24px;
+            margin-bottom: 32px;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .chart-title {
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+        }
+
+        .chart-legend { display: flex; gap: 16px; font-size: 11px; }
+        .legend-item { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); }
+        .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+        .legend-dot.green { background: var(--accent-green); }
+        .legend-dot.red { background: var(--accent-red); }
+        .legend-dot.amber { background: var(--accent-amber); }
+        .legend-dot.blue { background: var(--accent-blue); }
+
+        .bar-chart {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            height: 140px;
+            position: relative;
+        }
+
+        .bar-chart::before {
+            content: '';
+            position: absolute;
+            left: 0; right: 0;
+            top: 50%;
+            height: 1px;
+            background: var(--border-color);
+        }
+
+        .bar-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100%;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .bar-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .bar {
+            width: 100%;
+            max-width: 35px;
+            margin: 0 auto;
+            border-radius: 2px;
+            transition: all 0.2s;
+        }
+
+        .bar-item:hover .bar { filter: brightness(1.2); }
+
+        .bar.bull { background: linear-gradient(180deg, var(--accent-green), var(--accent-green-dim)); }
+        .bar.bear { background: linear-gradient(0deg, var(--accent-red), #cc3a47); }
+        .bar.add { background: var(--accent-amber); box-shadow: 0 0 10px rgba(255, 184, 32, 0.4); }
+
+        .bar-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 8px;
+            color: var(--text-secondary);
+            position: absolute;
+            bottom: 0;
+            white-space: nowrap;
+        }
+
+        .bar-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 8px;
+            color: var(--text-primary);
+            position: absolute;
+            white-space: nowrap;
+        }
+
+        .bar-value.top { top: 0; }
+        .bar-value.bottom { bottom: 16px; }
+
+        /* Sections */
+        .section { margin-bottom: 32px; }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .section-title {
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+        }
+
+        .section-count {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            padding: 4px 10px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+        }
+
+        .section-line { flex: 1; height: 1px; background: var(--border-color); }
+
+        /* Add Opportunity Section */
+        .add-section {
+            padding: 24px;
+            margin-bottom: 32px;
+            position: relative;
+            background: linear-gradient(135deg, rgba(255, 184, 32, 0.06) 0%, transparent 50%);
+            border: 1px solid rgba(255, 184, 32, 0.3);
+        }
+
+        .add-section::before {
+            content: 'ADD ZONE';
+            position: absolute;
+            top: -10px;
+            left: 24px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.15em;
+            color: var(--accent-amber);
+            background: var(--bg-primary);
+            padding: 2px 12px;
+        }
+
+        .add-threshold {
+            position: absolute;
+            top: -10px;
+            right: 24px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--text-muted);
+            background: var(--bg-primary);
+            padding: 2px 12px;
+        }
+
+        .add-empty {
+            text-align: center;
+            padding: 30px;
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        /* Tables */
+        .positions-table { width: 100%; border-collapse: collapse; }
+
+        .positions-table th {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            text-align: left;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+        }
+
+        .positions-table th:last-child { text-align: right; }
+
+        .positions-table td {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--bg-card);
+            transition: background 0.15s;
+        }
+
+        .positions-table tr:hover td { background: var(--bg-card-hover); }
+        .positions-table td:last-child { text-align: right; }
+
+        .ticker-cell { display: flex; align-items: center; gap: 12px; }
+        .ticker-badge { font-weight: 600; font-size: 14px; min-width: 55px; }
+        .ticker-name { font-family: 'Space Grotesk', sans-serif; font-size: 11px; color: var(--text-muted); }
+
+        .signal-badge {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            padding: 4px 10px;
+            border-radius: 2px;
+        }
+
+        .signal-badge.long {
+            background: rgba(0, 255, 136, 0.15);
+            color: var(--accent-green);
+            border: 1px solid rgba(0, 255, 136, 0.4);
+        }
+
+        .signal-badge.add {
+            background: rgba(255, 184, 32, 0.2);
+            color: var(--accent-amber);
+            border: 1px solid rgba(255, 184, 32, 0.5);
+            animation: glow-amber 2s infinite;
+        }
+
+        .signal-badge.watch {
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--accent-blue);
+            border: 1px solid rgba(59, 130, 246, 0.4);
+        }
+
+        .signal-badge.out {
+            background: rgba(255, 71, 87, 0.15);
+            color: var(--accent-red);
+            border: 1px solid rgba(255, 71, 87, 0.4);
+        }
+
+        .regime-badge {
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            padding: 3px 8px;
+            border-radius: 2px;
+        }
+
+        .regime-badge.bull {
+            background: rgba(0, 255, 136, 0.1);
+            color: var(--accent-green);
+        }
+
+        .regime-badge.bear {
+            background: rgba(255, 71, 87, 0.1);
+            color: var(--accent-red);
+        }
+
+        @keyframes glow-amber {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(255, 184, 32, 0); }
+            50% { box-shadow: 0 0 12px 0 rgba(255, 184, 32, 0.4); }
+        }
+
+        .price-cell { font-weight: 500; }
+        .pnl-cell { font-weight: 600; }
+        .pnl-cell.positive { color: var(--accent-green); }
+        .pnl-cell.negative { color: var(--accent-red); }
+
+        .ema-distance { display: flex; align-items: center; gap: 8px; }
+
+        .ema-bar {
+            width: 50px;
+            height: 6px;
+            background: var(--bg-secondary);
+            border-radius: 3px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .ema-bar-fill {
+            position: absolute;
+            height: 100%;
+            border-radius: 3px;
+        }
+
+        .ema-bar-fill.above {
+            left: 50%;
+            background: linear-gradient(90deg, var(--accent-green-dim), var(--accent-green));
+        }
+
+        .ema-bar-fill.below {
+            right: 50%;
+            background: linear-gradient(270deg, #cc3a47, var(--accent-red));
+        }
+
+        .out-section .positions-table td { opacity: 0.7; }
+        .out-section .positions-table tr:hover td { opacity: 1; }
+
+        @media (max-width: 1200px) {
+            .stats-grid { grid-template-columns: repeat(3, 1fr); }
+        }
+
+        @media (max-width: 768px) {
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .header { flex-direction: column; gap: 16px; align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="header-left">
+                <div class="logo">100/400</div>
+                <h1 class="title">Dual EMA Scanner <span>/ Variant B</span></h1>
+            </div>
+            <div class="header-right">
+                <div class="timestamp" id="timestamp">Loading...</div>
+                <div class="status-indicator">
+                    <div class="status-dot"></div>
+                    <span>LIVE</span>
+                </div>
+                <span style="font-size: 11px; color: var(--text-muted);" id="refreshInfo">Auto: OFF</span>
+                <button class="btn" id="autoRefreshBtn" onclick="toggleAutoRefresh()">AUTO-REFRESH</button>
+                <button class="btn" onclick="loadData()">REFRESH</button>
+            </div>
+        </header>
+
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+            <div class="stat-card add">
+                <div class="stat-label">Add Opps</div>
+                <div class="stat-value amber" id="addCount">0</div>
+                <div class="stat-sub">pullback buys</div>
+            </div>
+            <div class="stat-card long">
+                <div class="stat-label">Active Longs</div>
+                <div class="stat-value green" id="longCount">--</div>
+                <div class="stat-sub">in position</div>
+            </div>
+            <div class="stat-card watch">
+                <div class="stat-label">Watch</div>
+                <div class="stat-value blue" id="watchCount">--</div>
+                <div class="stat-sub">caution</div>
+            </div>
+            <div class="stat-card out">
+                <div class="stat-label">Out</div>
+                <div class="stat-value red" id="outCount">--</div>
+                <div class="stat-sub">bear regime</div>
+            </div>
+            <div class="stat-card bull">
+                <div class="stat-label">Bull Regime</div>
+                <div class="stat-value green" id="bullCount">--</div>
+                <div class="stat-sub">100 > 400 EMA</div>
+            </div>
+        </div>
+
+        <!-- Overview Chart -->
+        <div class="overview-chart">
+            <div class="chart-header">
+                <div class="chart-title">Distance from 100 EMA (sorted by proximity)</div>
+                <div class="chart-legend">
+                    <div class="legend-item"><div class="legend-dot green"></div> Bull Regime</div>
+                    <div class="legend-item"><div class="legend-dot amber"></div> Add Opportunity</div>
+                    <div class="legend-item"><div class="legend-dot red"></div> Bear Regime</div>
+                </div>
+            </div>
+            <div class="bar-chart" id="barChart"></div>
+        </div>
+
+        <!-- Add Opportunities -->
+        <div class="add-section" id="addSection">
+            <div class="section-header">
+                <span class="section-title">Add Opportunities (Pullback Buys)</span>
+                <span class="section-count" id="addLabel">0</span>
+                <div class="section-line"></div>
+            </div>
+            <div class="add-threshold">BULL regime + price within 0.5% of 100 EMA</div>
+            <div class="add-empty" id="addEmpty">No add opportunities - waiting for pullbacks to 100 EMA in bull regime</div>
+            <table class="positions-table" id="addTable" style="display: none;">
+                <thead><tr><th>Ticker</th><th>Signal</th><th>Regime</th><th>Price</th><th>100 EMA</th><th>400 EMA</th><th>Distance</th></tr></thead>
+                <tbody id="addBody"></tbody>
+            </table>
+        </div>
+
+        <!-- Active Longs -->
+        <section class="section" id="longSection">
+            <div class="section-header">
+                <span class="section-title">Active Long Positions</span>
+                <span class="section-count" id="longLabel">0</span>
+                <div class="section-line"></div>
+            </div>
+            <table class="positions-table" id="longTable">
+                <thead><tr>
+                    <th>Ticker</th><th>Signal</th><th>Regime</th><th>Price</th><th>100 EMA</th><th>400 EMA</th><th>vs 100 EMA</th>
+                </tr></thead>
+                <tbody id="longBody"></tbody>
+            </table>
+        </section>
+
+        <!-- Watch -->
+        <section class="section" id="watchSection" style="display: none;">
+            <div class="section-header">
+                <span class="section-title">Watch (Price Below 100 EMA in Bull Regime)</span>
+                <span class="section-count" id="watchLabel">0</span>
+                <div class="section-line"></div>
+            </div>
+            <table class="positions-table">
+                <thead><tr><th>Ticker</th><th>Signal</th><th>Regime</th><th>Price</th><th>100 EMA</th><th>400 EMA</th><th>vs 100 EMA</th></tr></thead>
+                <tbody id="watchBody"></tbody>
+            </table>
+        </section>
+
+        <!-- Out (Bear Regime) -->
+        <section class="section out-section" id="outSection">
+            <div class="section-header">
+                <span class="section-title">Out (Bear Regime - No Longs)</span>
+                <span class="section-count" id="outLabel">0</span>
+                <div class="section-line"></div>
+            </div>
+            <table class="positions-table" id="outTable">
+                <thead><tr>
+                    <th>Ticker</th><th>Signal</th><th>Regime</th><th>Price</th><th>100 EMA</th><th>400 EMA</th><th>vs 100 EMA</th>
+                </tr></thead>
+                <tbody id="outBody"></tbody>
+            </table>
+        </section>
+    </div>
+
+    <script src="latest_scan.js" onerror="showNoData()"></script>
+
+    <script>
+        const tickerMeta = {
+            'QQQ': 'Nasdaq 100', 'VOO': 'S&P 500',
+            'XLF': 'Financials', 'XLE': 'Energy', 'XLV': 'Healthcare',
+            'XBI': 'Biotech', 'XOP': 'Oil & Gas E&P',
+            'GLD': 'Gold', 'SLV': 'Silver', 'GDX': 'Gold Miners', 'URNM': 'Uranium',
+            'TLT': '20Y Treasury', 'IEF': '7-10Y Treasury', 'EMB': 'EM Bonds',
+            'EFA': 'EAFE', 'EEM': 'Emerging Mkts', 'IEMG': 'Core EM',
+            'EWJ': 'Japan', 'EWY': 'South Korea', 'EWZ': 'Brazil',
+            'INDA': 'India', 'KWEB': 'China Internet',
+            'IBIT': 'Bitcoin ETF',
+            'UNG': 'Natural Gas', 'USO': 'Oil',
+            'FXY': 'Japanese Yen', 'UUP': 'US Dollar', 'FXE': 'Euro'
+        };
+
+        let data = [];
+        let autoRefreshInterval = null;
+        const REFRESH_INTERVAL = 5 * 60 * 1000;
+
+        function showNoData() {
+            document.getElementById('timestamp').textContent = 'No data - run scanner';
+        }
+
+        function loadData() {
+            const old = document.querySelector('script[src^="latest_scan.js"]');
+            if (old) old.remove();
+            const s = document.createElement('script');
+            s.src = 'latest_scan.js?t=' + Date.now();
+            s.onload = () => { if (typeof SCAN_DATA !== 'undefined') { data = SCAN_DATA; render(); } };
+            s.onerror = showNoData;
+            document.body.appendChild(s);
+        }
+
+        function toggleAutoRefresh() {
+            const btn = document.getElementById('autoRefreshBtn');
+            const info = document.getElementById('refreshInfo');
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+                btn.classList.remove('active');
+                info.textContent = 'Auto: OFF';
+            } else {
+                autoRefreshInterval = setInterval(loadData, REFRESH_INTERVAL);
+                btn.classList.add('active');
+                info.textContent = 'Auto: 5m';
+            }
+        }
+
+        function render() {
+            if (!data.length) return;
+
+            document.getElementById('timestamp').textContent = new Date(data[0].timestamp).toLocaleString();
+
+            const adds = data.filter(d => d.signal === 'LONG_ADD');
+            const longs = data.filter(d => d.signal === 'LONG');
+            const watch = data.filter(d => d.signal === 'WATCH');
+            const out = data.filter(d => d.signal === 'OUT');
+            const bulls = data.filter(d => d.regime === 'BULL');
+
+            // Stats
+            document.getElementById('addCount').textContent = adds.length;
+            document.getElementById('longCount').textContent = longs.length;
+            document.getElementById('watchCount').textContent = watch.length;
+            document.getElementById('outCount').textContent = out.length;
+            document.getElementById('bullCount').textContent = bulls.length;
+
+            renderBarChart();
+
+            // Add Opportunities
+            if (adds.length) {
+                document.getElementById('addEmpty').style.display = 'none';
+                document.getElementById('addTable').style.display = 'table';
+                document.getElementById('addLabel').textContent = adds.length;
+                document.getElementById('addBody').innerHTML = adds.map(d => renderRow(d, 'add')).join('');
+            } else {
+                document.getElementById('addEmpty').style.display = 'block';
+                document.getElementById('addTable').style.display = 'none';
+            }
+
+            // Longs
+            document.getElementById('longLabel').textContent = longs.length;
+            document.getElementById('longBody').innerHTML = longs.sort((a, b) =>
+                Math.abs(a.price_vs_ema_pct) - Math.abs(b.price_vs_ema_pct)
+            ).map(d => renderRow(d, 'long')).join('');
+
+            // Watch
+            if (watch.length) {
+                document.getElementById('watchSection').style.display = 'block';
+                document.getElementById('watchLabel').textContent = watch.length;
+                document.getElementById('watchBody').innerHTML = watch.map(d => renderRow(d, 'watch')).join('');
+            } else {
+                document.getElementById('watchSection').style.display = 'none';
+            }
+
+            // Out
+            document.getElementById('outLabel').textContent = out.length;
+            document.getElementById('outBody').innerHTML = out.map(d => renderRow(d, 'out')).join('');
+            document.getElementById('outSection').style.display = out.length ? 'block' : 'none';
+        }
+
+        function renderBarChart() {
+            const el = document.getElementById('barChart');
+            const maxPct = 20;
+            const sorted = [...data].sort((a, b) => Math.abs(a.price_vs_ema_pct) - Math.abs(b.price_vs_ema_pct));
+
+            el.innerHTML = sorted.map(d => {
+                const pct = parseFloat(d.price_vs_ema_pct);
+                const h = Math.min(Math.abs(pct), maxPct) / maxPct * 55;
+                const isPos = pct >= 0;
+
+                let cls = d.regime === 'BULL' ? 'bull' : 'bear';
+                if (d.signal === 'LONG_ADD') cls = 'add';
+
+                const valPos = isPos ? 'top' : 'bottom';
+
+                return `
+                    <div class="bar-item" title="${d.ticker}: ${pct >= 0 ? '+' : ''}${pct.toFixed(2)}% | ${d.regime}">
+                        <div class="bar-wrapper" style="align-items: ${isPos ? 'flex-end' : 'flex-start'};">
+                            <div class="bar ${cls}" style="height: ${Math.max(h, 3)}px;"></div>
+                        </div>
+                        <div class="bar-value ${valPos}">${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%</div>
+                        <div class="bar-label">${d.ticker}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderRow(d, signalClass) {
+            const pct = parseFloat(d.price_vs_ema_pct);
+            const signalLabels = { 'LONG': 'LONG', 'LONG_ADD': 'ADD', 'WATCH': 'WATCH', 'OUT': 'OUT' };
+
+            return `<tr>
+                <td><div class="ticker-cell"><span class="ticker-badge">${d.ticker}</span><span class="ticker-name">${tickerMeta[d.ticker] || ''}</span></div></td>
+                <td><span class="signal-badge ${signalClass}">${signalLabels[d.signal] || d.signal}</span></td>
+                <td><span class="regime-badge ${d.regime.toLowerCase()}">${d.regime}</span></td>
+                <td class="price-cell">$${parseFloat(d.last_close).toFixed(2)}</td>
+                <td>$${parseFloat(d.ema_fast).toFixed(2)}</td>
+                <td>$${parseFloat(d.ema_slow).toFixed(2)}</td>
+                <td><div class="ema-distance">${renderEmaBar(pct)}<span class="pnl-cell ${pct >= 0 ? 'positive' : 'negative'}">${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</span></div></td>
+            </tr>`;
+        }
+
+        function renderEmaBar(pct) {
+            const norm = Math.min(Math.abs(pct), 15) / 15 * 50;
+            return `<div class="ema-bar"><div class="ema-bar-fill ${pct >= 0 ? 'above' : 'below'}" style="width: ${norm}%"></div></div>`;
+        }
+
+        if (typeof SCAN_DATA !== 'undefined') { data = SCAN_DATA; render(); }
+    </script>
+</body>
+</html>
