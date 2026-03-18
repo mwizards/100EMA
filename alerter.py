@@ -50,7 +50,7 @@ def send_sms(message: str) -> bool:
     msg = MIMEText(message)
     msg["From"] = gmail_addr
     msg["To"] = to_addr
-    # No subject — keeps SMS cleaner
+    msg["Subject"] = " "
 
     try:
         with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
