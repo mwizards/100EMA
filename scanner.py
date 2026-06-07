@@ -14,6 +14,7 @@ from config import TICKERS, OUTPUT_DIR, EMA_PERIOD, SLOW_EMA_PERIOD, PROXIMITY_P
 from data_fetcher import fetch_all_tickers
 from signals import SignalResult, analyze_all
 from alerter import alert_on_adds
+from weekly_sma import check_weekly_sma_breaks
 
 
 def print_banner():
@@ -165,6 +166,14 @@ def run_scan(days_back: int = 30):
 
     # SMS alerts for buy signals
     alert_on_adds(results)
+
+    # SMS alerts for ETFs breaking below their weekly 100 SMA.
+    # Self-throttled to once per calendar day and de-duplicated via state file,
+    # so this is safe to call on every hourly run.
+    try:
+        check_weekly_sma_breaks()
+    except Exception as e:
+        print(f"Weekly SMA check failed (continuing): {e}")
 
     print("\nScan complete!")
 

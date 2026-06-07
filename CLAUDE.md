@@ -7,9 +7,15 @@ This project uses **HOURLY bars** for everything:
 - Backtesting: hourly data (use `backtester_hourly.py`)
 - Signal generation: 100/400 EMAs calculated on hourly bars
 
-**DO NOT use daily bars.** The 100/400 EMA strategy is designed for hourly timeframe:
+**DO NOT use daily bars** for the 100/400 EMA strategy. It is designed for hourly timeframe:
 - 400 hourly bars ≈ 2-3 months (reasonable trend filter)
 - 400 daily bars ≈ 1.5 years (way too slow, useless)
+
+**Exception:** `weekly_sma.py` (weekly 100 SMA break-below alerts) is a separate,
+long-term signal that *must* use weekly bars. A 100-week SMA needs ~2 years of
+history, which the IEX hourly endpoint can't provide, so that module uses the
+Tiingo EOD endpoint (`tiingo/daily`) resampled to weekly. This is intentional and
+does not affect the hourly 100/400 EMA strategy.
 
 ## Data Source
 - Tiingo IEX API for hourly data
